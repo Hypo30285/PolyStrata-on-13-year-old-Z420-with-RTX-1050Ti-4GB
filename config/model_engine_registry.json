@@ -1,0 +1,417 @@
+{
+  "schema_version": "1.5.0",
+  "updated_at": "2026-11-04T14:48:00-05:00",
+  "hardware_baseline": {
+    "workstation": "HP Z420 Workstation",
+    "cpu": "Intel Xeon E5-2697 v2 (12C/24T Ivy Bridge-EP, AVX + F16C, 12 physical cores)",
+    "ram": "128 GB Samsung DDR3-1866 ECC RDIMM (8 x 16 GB Quad-Channel, ~59.7 GB/s)",
+    "gpu_slot2_primary": "NVIDIA Quadro P6000 24 GB GDDR5X (GP102, Pascal sm_61, __dp4a, PCIe 3.0 x16)",
+    "gpu_slot5_interim_ordered": "NVIDIA Quadro P2200 5 GB GDDR5X (GP106, Pascal sm_61, 75W slot-powered, Display + Tier-0 Vision/Micro Sidecar)",
+    "gpu_slot5_planned": "2nd 24 GB NVIDIA Quadro P6000 (GP102, PCIe 3.0 x16, Pending 24-to-18-pin HP ATX harness + Corsair 750W PSU + 18TB Exos)",
+    "retired_hardware": [
+      "Intel Xeon E5-2690 v1 (Retired)",
+      "NVIDIA GeForce GTX 1050 Ti 4 GB (Retired)"
+    ]
+  },
+  "engine_routing_policy": {
+    "tier0_micro_and_vision_in_vram": {
+      "condition": "model_size_gib <= 6.0",
+      "preferred_engine": "ik_llama.cpp",
+      "rationale": "100% VRAM resident (-ngl 99 -fa on -gr) for dense micro-models (Qwen2.5 0.5B @ 310.69 tok/s, Llama3.2 1B @ 184.71 tok/s) and multimodal vision-language models (MiniCPM-V 4.6 0.8B @ 217.85 tok/s, MiniCPM-V 5B 7.6B @ 61.25 tok/s). MiniCPM-V 4.6 (1.72 GiB w/ mmproj) can co-reside on port 8081 alongside Ornith 1.5 IQ4_XS on port 8080."
+    },
+    "tier1_single_p6000_24gb_in_vram": {
+      "condition": "6.0 < model_size_gib <= 23.0",
+      "preferred_engine": "ik_llama.cpp",
+      "rationale": "100% VRAM resident (--split-mode none -ngl 99 -fmoe -fa on -gr --spec-type mtp:n_max=1,p_min=0.0). Zero PCIe expert traffic; Pascal sm_61 2-rows/block MMVQ + Separated M=2 NextN MTP duplicate-expert wave-coalescing achieves 823-911 tok/s prefill and 60.67-64.56 tok/s decode."
+    },
+    "tier2_single_p6000_24gb_out_of_core_35b": {
+      "condition": "23.0 < model_size_gib <= 36.0",
+      "preferred_engine": "polystrata",
+      "rationale": "ik_llama.cpp is not designed for models that exceed available VRAM. PolyStrata (strata-poly Harmonic Dual-PLL + 128 GB RAM page cache pinning + --tail-skip 0) overlaps GPU hot experts (alpha=0.685, 81.5% dynamic hit rate) with 12 physical Xeon AVX cores to achieve 591.2 tok/s prefill and 53.67 tok/s decode on Qwen 3.6 35B-A3B UD-Q6_K_XL."
+    },
+    "tier3_single_p6000_24gb_out_of_core_80b": {
+      "condition": "36.0 < model_size_gib <= 90.0",
+      "preferred_engine": "polystrata",
+      "rationale": "PolyStrata Harmonic Dual-PLL caches 11,664 hot experts in VRAM (alpha=0.475) and streams cold experts from the 128 GB DDR3-1866 page cache with zero voluntary spill (--tail-skip 0), achieving 364.1 tok/s prefill and 24.71 tok/s decode on Qwen3-Next 80B-A3B Q4_K_M."
+    },
+    "tier4_single_p6000_24gb_out_of_core_qwen38_flash": {
+      "condition": "model_size_gib > 90.0",
+      "preferred_engine": "polystrata-strata-native",
+      "rationale": "For 157.55 GiB Qwen3.8-Flash-Next (UD-Q6_K_XL, qwen4exp), PolyStrata strata caches ~3,734 hot Q6_K experts (15.45 GiB) + dense backbone + Q5_K head + MTP draft block in 24 GB VRAM, pins the remaining 89.97 GiB of routed Q6_K experts in 128 GB DDR3-1866 ECC RAM (--resident-experts, swap=0), streams the 50.66 GiB Q8_0 Per-Layer Embedding (PLE) 3-gram table via O_DIRECT (--ple-io direct), and runs the Arm10 optimal decode profile (pcie=0.05, swap=0, mul=1, kq128=v2), achieving 192.39 tok/s prefill (197.95 tok/s peak) and 23.50 ± 0.72 tok/s decode (23.07 med, 25.58 tok/s peak) at 5.60 ± 0.19 J/tok (+45.05% vs legacy startup, Cohen's d = +7.64, p = 1.71e-12)."
+    },
+    "dual_p6000_48gb_in_vram": {
+      "condition": "model_size_gib <= 45.0",
+      "preferred_engine": "ik_llama.cpp",
+      "rationale": "100% Dual-GPU VRAM resident across 48 GB (-sm row or -sm graph with -gr -fmoe -fa on). Eliminates host DDR3 bandwidth bottleneck."
+    },
+    "dual_p6000_48gb_out_of_core": {
+      "condition": "model_size_gib > 45.0",
+      "preferred_engine": "polystrata",
+      "rationale": "For 80B-235B MoEs exceeding 48 GB VRAM, PolyStrata Dual-PLL + SFNX routes hot experts across both P6000 GPUs while streaming cold experts from 128 GB Quad-Channel DDR3-1866 ECC RAM."
+    }
+  },
+  "models": {
+    "minicpm-v-4.6-0.8b-q4_k_m": {
+      "tier": 0,
+      "path": "/mnt/storage_8tb_linux/ollama_models/blobs/sha256-6b0c74962c44bc6bf4b655b9b02c13eda9d5a0491543ae976d1ac18e4b7892e2",
+      "mmproj_path": "/mnt/storage_8tb_linux/ollama_models/blobs/sha256-ca931d861d0801d9003e50697cd764721a334107c0e0415a51168ee1938462de",
+      "architecture": "qwen35 (MiniCPM-V 4.6 0.8B Q4_K_M + SigLIP mmproj F16)",
+      "size_gib": 0.68,
+      "size_with_mmproj_gib": 1.71,
+      "fits_single_p6000_vram": true,
+      "can_coreside_with_iq4xs": true,
+      "preferred_engine": "ik_llama.cpp-sm61-vision",
+      "server_binary": "/mnt/nvme_storage/ai_projects/ik_llama.cpp/build/bin/llama-server",
+      "recommended_flags": [
+        "--mmproj", "/mnt/storage_8tb_linux/ollama_models/blobs/sha256-ca931d861d0801d9003e50697cd764721a334107c0e0415a51168ee1938462de",
+        "-ngl", "99",
+        "-c", "4096",
+        "-b", "512",
+        "-fa", "on",
+        "-gr",
+        "-t", "12",
+        "--no-mmap",
+        "--port", "8081"
+      ],
+      "benchmark_telemetry": {
+        "prefill_tps_med": 5654.45,
+        "decode_tps_med": 217.85,
+        "vram_mib": 726,
+        "vram_with_mmproj_mib": 1780
+      },
+      "task_routing_tags": [
+        "vision_ocr_fast",
+        "document_classifier",
+        "minicpm46",
+        "vision",
+        "coresident_sidecar"
+      ]
+    },
+    "minicpm-v-5b-q4_k_m": {
+      "tier": 0,
+      "path": "/mnt/nvme_storage/ai_projects/strata_models/minicpm-v-5b-q4_k_m.gguf",
+      "mmproj_path": "/mnt/nvme_storage/ai_projects/strata_models/minicpm-v-mmproj-f16.gguf",
+      "architecture": "qwen2 (MiniCPM-V 2.6/5B 7.61B Q4_0 + mmproj F16)",
+      "size_gib": 4.12,
+      "size_with_mmproj_gib": 5.10,
+      "fits_single_p6000_vram": true,
+      "preferred_engine": "ik_llama.cpp-sm61-vision",
+      "server_binary": "/mnt/nvme_storage/ai_projects/ik_llama.cpp/build/bin/llama-server",
+      "recommended_flags": [
+        "--mmproj", "/mnt/nvme_storage/ai_projects/strata_models/minicpm-v-mmproj-f16.gguf",
+        "-ngl", "99",
+        "-c", "4096",
+        "-b", "512",
+        "-fa", "on",
+        "-gr",
+        "-t", "12",
+        "--no-mmap",
+        "--port", "8081"
+      ],
+      "benchmark_telemetry": {
+        "prefill_tps_med": 895.10,
+        "decode_tps_med": 61.25,
+        "vram_mib": 4810,
+        "vram_with_mmproj_mib": 5807,
+        "speedup_vs_1050ti_prefill": "15.3x (vs 58.37 tok/s)",
+        "speedup_vs_1050ti_decode": "6.90x (vs 8.88 tok/s)"
+      },
+      "task_routing_tags": [
+        "vision_high_res",
+        "multimodal_1344px",
+        "minicpm5b"
+      ]
+    },
+    "qwen2.5-0.5b-q4_k_m": {
+      "tier": 0,
+      "path": "/mnt/storage_8tb_linux/ollama_models/blobs/sha256-c5396e06af294bd101b30dce59131a76d2b773e76950acc870eda801d3ab0515",
+      "architecture": "qwen2 (0.63B dense Q4_K_M)",
+      "size_gib": 0.50,
+      "fits_single_p6000_vram": true,
+      "preferred_engine": "ik_llama.cpp-sm61",
+      "server_binary": "/mnt/nvme_storage/ai_projects/ik_llama.cpp/build/bin/llama-server",
+      "benchmark_telemetry": {
+        "prefill_tps_med": 8420.81,
+        "decode_tps_med": 310.69,
+        "vram_mib": 620
+      },
+      "task_routing_tags": [
+        "ultra_fast_micro",
+        "qwen05b"
+      ]
+    },
+    "llama3.2-1b-q8_0": {
+      "tier": 0,
+      "path": "/mnt/storage_8tb_linux/ollama_models/blobs/sha256-74701a8c35f6c8d9a4b91f3f3497643001d63e0c7a84e085bed452548fa88d45",
+      "architecture": "llama (1.50B dense Q8_0)",
+      "size_gib": 1.48,
+      "fits_single_p6000_vram": true,
+      "preferred_engine": "ik_llama.cpp-sm61",
+      "server_binary": "/mnt/nvme_storage/ai_projects/ik_llama.cpp/build/bin/llama-server",
+      "benchmark_telemetry": {
+        "prefill_tps_med": 4239.06,
+        "decode_tps_med": 184.71,
+        "vram_mib": 1690
+      },
+      "task_routing_tags": [
+        "fast_1b_worker",
+        "llama1b"
+      ]
+    },
+    "ornith-1.5-35b-a3b-p6000-q6k-optimum": {
+      "tier": 1,
+      "path": "/mnt/nvme_storage/ai_projects/strata_models/ornith-APEX-I-QUALITY/Ornith-1.5-35B-A3B-APEX-MTP-P6000-Optimum.gguf",
+      "architecture": "qwen35moe (35B-A3B + NextN MTP blk.40)",
+      "size_gib": 21.62,
+      "active_size_gib": 20.77,
+      "fits_single_p6000_vram": true,
+      "preferred_engine": "ik_llama.cpp-sm61-fmoe-mtp",
+      "server_binary": "/mnt/nvme_storage/ai_projects/ik_llama.cpp/build/bin/llama-server",
+      "recommended_flags": [
+        "-ngl", "99",
+        "-c", "32768",
+        "-b", "2048",
+        "-ub", "256",
+        "-np", "1",
+        "-fa", "on",
+        "-gr",
+        "-ctk", "q8_0",
+        "-ctv", "q8_0",
+        "-t", "12",
+        "--no-mmap",
+        "--jinja",
+        "--spec-type", "mtp:n_max=1,p_min=0.0"
+      ],
+      "benchmark_telemetry": {
+        "prefill_tps_med": 881.22,
+        "decode_tps_med": 64.56,
+        "vram_mib": 22812
+      },
+      "task_routing_tags": [
+        "fast_interactive_chat",
+        "live_code_review",
+        "agent_subtask_fast",
+        "low_latency",
+        "p6000"
+      ]
+    },
+    "ornith-1.5-35b-a3b-iq4-xs-optimum": {
+      "tier": 1,
+      "path": "/mnt/nvme_storage/ai_projects/strata_models/ornith-APEX-I-QUALITY/Ornith-1.5-35B-A3B-APEX-MTP-IQ4_XS-Optimum.gguf",
+      "architecture": "qwen35moe (35B-A3B + NextN MTP blk.40)",
+      "size_gib": 18.35,
+      "active_size_gib": 17.90,
+      "fits_single_p6000_vram": true,
+      "can_coreside_with_minicpm46": true,
+      "preferred_engine": "ik_llama.cpp-sm61-fmoe-mtp",
+      "server_binary": "/mnt/nvme_storage/ai_projects/ik_llama.cpp/build/bin/llama-server",
+      "recommended_flags": [
+        "-ngl", "99",
+        "-c", "65536",
+        "-b", "2048",
+        "-ub", "256",
+        "-np", "1",
+        "-fa", "on",
+        "-gr",
+        "-ctk", "q8_0",
+        "-ctv", "q8_0",
+        "-t", "12",
+        "--no-mmap",
+        "--jinja",
+        "--spec-type", "mtp:n_max=1,p_min=0.0"
+      ],
+      "benchmark_telemetry": {
+        "prefill_tps_med": 911.21,
+        "decode_tps_med": 64.07,
+        "vram_mib": 20186
+      },
+      "task_routing_tags": [
+        "long_context_64k",
+        "dual_coresident_with_vision",
+        "iq4"
+      ]
+    },
+    "ornith-1.5-35b-a3b-apex-i-quality": {
+      "tier": 1,
+      "path": "/mnt/nvme_storage/ai_projects/strata_models/ornith-APEX-I-QUALITY/Ornith-1.5-35B-A3B-APEX-MTP-I-Quality.gguf",
+      "architecture": "qwen35moe (35B-A3B Original APEX-I-QUALITY + NextN MTP blk.40)",
+      "size_gib": 22.09,
+      "active_size_gib": 21.24,
+      "fits_single_p6000_vram": true,
+      "preferred_engine": "ik_llama.cpp-sm61-fmoe-mtp",
+      "server_binary": "/mnt/nvme_storage/ai_projects/ik_llama.cpp/build/bin/llama-server",
+      "recommended_flags": [
+        "-ngl", "99",
+        "-c", "32768",
+        "-b", "2048",
+        "-ub", "256",
+        "-np", "1",
+        "-fa", "on",
+        "-gr",
+        "-ctk", "q8_0",
+        "-ctv", "q8_0",
+        "-t", "12",
+        "--no-mmap",
+        "--jinja",
+        "--spec-type", "mtp:n_max=1,p_min=0.0"
+      ],
+      "benchmark_telemetry": {
+        "prefill_tps_med": 847.31,
+        "decode_tps_med": 60.67,
+        "vram_mib": 23276
+      },
+      "task_routing_tags": [
+        "apex_reference",
+        "apex"
+      ]
+    },
+    "qwen3.6-35b-a3b-ud-q6_k_xl": {
+      "tier": 2,
+      "path": "/mnt/nvme_storage/ai_projects/strata_models/qwen3.6-35b-a3b/Qwen3.6-35B-A3B-UD-Q6_K_XL.gguf",
+      "architecture": "qwen35moe (35B-A3B Unsloth Dynamic 2.0 Q6_K_XL)",
+      "size_gib": 30.37,
+      "fits_single_p6000_vram": false,
+      "fits_dual_p6000_vram": true,
+      "preferred_engine_1gpu": "strata-poly-v0.1.42-hybrid-pll",
+      "preferred_engine_2gpu": "ik_llama.cpp-dual-p6000-sm61",
+      "server_binary": "/mnt/nvme_storage/ai_projects/polystrata/serve/server.py",
+      "strata_config_json": "/mnt/nvme_storage/ai_projects/polystrata/strata-qwen36-35b-q6k-xl.json",
+      "recommended_flags_1gpu": [
+        "--threads", "12",
+        "--prompt-batch", "512",
+        "--vram-reserve-mib", "400",
+        "--stage-mib", "64",
+        "--expert-profile", "/mnt/nvme_storage/ai_projects/polystrata/data/expert-profile-qwen36-35b-q6k-xl.txt",
+        "--window", "4",
+        "--lookup", "3",
+        "--tail-skip", "0"
+      ],
+      "benchmark_telemetry": {
+        "prefill_tps_med": 591.2,
+        "decode_tps_med": 53.67,
+        "vram_mib": 23688,
+        "expert_cache_hit_pct": 81.5
+      },
+      "task_routing_tags": [
+        "high_precision_q6k",
+        "math_verification",
+        "code_generation",
+        "medium_latency",
+        "qwen36"
+      ]
+    },
+    "qwen3-next-80b-a3b-instruct-q4_k_m": {
+      "tier": 3,
+      "path": "/mnt/nvme_storage/ai_projects/strata_models/qwen3-next-80b-a3b/Qwen3-Next-80B-A3B-Instruct-Q4_K_M.gguf",
+      "draft_sidecar": "/mnt/nvme_storage/ai_projects/strata_models/qwen3-next-80b-a3b/Qwen3-Next-80B-A3B-Instruct-MTP-Sidecar-Q8_0.gguf",
+      "architecture": "qwen3next (80B-A3B, 48 layers, 512 experts/layer, top-10 routed + 1 shared)",
+      "size_gib": 45.2,
+      "fits_single_p6000_vram": false,
+      "fits_dual_p6000_vram": false,
+      "preferred_engine_1gpu": "strata-poly-v0.1.42-80b-out-of-core",
+      "preferred_engine_2gpu": "strata-poly-dual-pll-sfnx",
+      "server_binary": "/mnt/nvme_storage/ai_projects/polystrata/serve/server.py",
+      "strata_config_json": "/mnt/nvme_storage/ai_projects/polystrata/strata-qwen3-next-80b-q4km.json",
+      "recommended_flags_1gpu": [
+        "--draft-model", "/mnt/nvme_storage/ai_projects/strata_models/qwen3-next-80b-a3b/Qwen3-Next-80B-A3B-Instruct-MTP-Sidecar-Q8_0.gguf",
+        "--threads", "12",
+        "--prompt-batch", "512",
+        "--vram-reserve-mib", "400",
+        "--stage-mib", "64",
+        "--expert-profile", "/mnt/nvme_storage/ai_projects/polystrata/data/expert-profile-qwen3-next-80b.txt",
+        "--window", "4",
+        "--lookup", "3",
+        "--tail-skip", "0"
+      ],
+      "benchmark_telemetry": {
+        "prefill_tps_med": 364.1,
+        "decode_tps_med": 24.71,
+        "vram_mib": 23688,
+        "cached_hot_experts": 11664,
+        "total_experts": 24576
+      },
+      "task_routing_tags": [
+        "deep_architecture_design",
+        "complex_reasoning_80b",
+        "frontier_synthesis",
+        "high_capacity",
+        "qwen80b"
+      ]
+    },
+    "qwen3.8-flash-next-ud-q6_k_xl": {
+      "tier": 4,
+      "path": "/mnt/samsung_storage/qwen3.8-flash-next-ud-q6_k_xl/Qwen3.8-Flash-Next-UD-Q6_K_XL-00001-of-00006.gguf",
+      "pack_path": "/mnt/nvme_storage/ai_projects/PolyStrata-data/packs/ud-q6_k_xl",
+      "mtp_path": "/mnt/nvme_storage/ai_projects/PolyStrata-data/mtp/rt",
+      "architecture": "qwen4exp (48 layers, 36 GDN + 12 QSA, 512 routed experts/layer, 4-stream HC, 50.66 GiB Q8_0 PLE 3-gram table + Layer 48 MTP)",
+      "size_gib": 157.55,
+      "fits_single_p6000_vram": false,
+      "fits_dual_p6000_vram": false,
+      "preferred_engine_1gpu": "strata-v0.1.42-qwen4exp-harmonic-paced",
+      "preferred_engine_2gpu": "strata-v0.1.42-dual-p6000-layer-split",
+      "server_binary": "/mnt/nvme_storage/ai_projects/polystrata/serve/server.py",
+      "strata_config_json": "/mnt/nvme_storage/ai_projects/polystrata/strata-qwen38-flash-next-q6k-xl.json",
+      "recommended_flags_1gpu": [
+        "--pack", "/mnt/nvme_storage/ai_projects/PolyStrata-data/packs/ud-q6_k_xl",
+        "--native", "/mnt/samsung_storage/qwen3.8-flash-next-ud-q6_k_xl/Qwen3.8-Flash-Next-UD-Q6_K_XL-00001-of-00006.gguf",
+        "--mtp", "/mnt/nvme_storage/ai_projects/PolyStrata-data/mtp/rt",
+        "--spec", "4",
+        "--spec-min-p", "0.5",
+        "--suffix-draft", "3",
+        "--pcie-frac", "0.05",
+        "--aux-cpus", "auto",
+        "--prefill", "auto",
+        "--max-context", "32768",
+        "--kv", "int8",
+        "--ple-io", "direct",
+        "--ple-row-cache", "1048576",
+        "--expert-profile", "/mnt/nvme_storage/ai_projects/PolyStrata-data/profiles/qwen38-flash-next-z420.profile",
+        "--expert-cache", "auto",
+        "--resident-experts",
+        "--vram-reserve-mib", "1250"
+      ],
+      "default_decode_profile": {
+        "arm": "Arm10",
+        "pcie_frac": 0.05,
+        "adapt_swaps": 0,
+        "pcie_mul_sort": 1,
+        "kq128": "v2"
+      },
+      "benchmark_telemetry": {
+        "prefill_tps_med": 192.39,
+        "prefill_tps_peak": 197.95,
+        "decode_tps_mean": 23.50,
+        "decode_tps_ci95_half": 0.72,
+        "decode_tps_bootstrap_ci95": [22.92, 24.11],
+        "decode_tps_med": 23.07,
+        "decode_tps_peak": 25.58,
+        "verify_window_ms": 96.3,
+        "gpu_wait_ms": 26.95,
+        "cpu_run_ms": 64.98,
+        "swap_overhead_ms": 0.00,
+        "pcie_experts_per_layer": 0.13,
+        "energy_j_per_tok_mean": 5.60,
+        "energy_j_per_tok_ci95_half": 0.19,
+        "system_power_w_mean": 131.5,
+        "gpu_temp_c_mean": 76.5,
+        "cpu_temp_c_mean": 55.0,
+        "no_mtp_decode_tps_med": 13.19,
+        "draft_accept_pct_med": 78.28,
+        "expert_cache_hit_pct_med": 70.52,
+        "vram_mib": 23686,
+        "cached_hot_experts": 3734,
+        "ram_resident_experts_gib": 89.97,
+        "ple_direct_ssd_gib": 50.66,
+        "total_experts": 24576
+      },
+      "task_routing_tags": [
+        "qwen38",
+        "qwen38-flash",
+        "flash-next",
+        "qwen4exp",
+        "frontier_176b_ple",
+        "tier4"
+      ]
+    }
+  }
+}
