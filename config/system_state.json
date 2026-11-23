@@ -1,0 +1,103 @@
+{
+  "schema_version": "1.3.0",
+  "cutover_date": "2026-11-05",
+  "status": "PRODUCTION_VERIFIED_DUAL_P6000_48GB",
+  "workstation": {
+    "model": "HP Z420 Workstation",
+    "chipset": "Intel C602 (J61 v03.96 V2 Boot Block)",
+    "power_supply": {
+      "model": "Corsair 750W PSU (Upgraded from OEM 600W PSU)",
+      "gpu_power_limits_watts": "175W + 175W (350W combined GPU compute envelope, verified at 335.03W sustained dual __dp4a burn)"
+    },
+    "memory_subsystem": {
+      "total_capacity_gb": 128,
+      "total_mapped_mb": 131072,
+      "usable_gib": 121.4,
+      "dimm_population": "8x 16GB Samsung DDR3-1866 (PC3-14900R, 2Rx4) ECC Registered RDIMM",
+      "part_number": "M393B2G70DB0-CMA",
+      "channels": 4,
+      "speed_mts": 1866,
+      "theoretical_bandwidth_gbps": 59.7,
+      "bandwidth_lift_vs_1333_baseline_pct": 40.0,
+      "cooling": "HP P92 Memory Airflow Guide and Fan active over all 8 DIMM slots",
+      "guardrail": "Never mix UDIMM/LRDIMM modules with the 16GB RDIMMs (triggers 5-beep POST halt)"
+    },
+    "cpu_and_thermals": {
+      "processor": "Intel Xeon E5-2697 v2",
+      "microarchitecture": "Ivy Bridge-EP",
+      "retired_processor": "Intel Xeon E5-2690 v1 (Sandy Bridge-EP)",
+      "physical_cores": 12,
+      "logical_threads": 24,
+      "l3_cache_mib": 30,
+      "tdp_watts": 130,
+      "heatsink": "Lapped HP Z440 Workstation Heatsink",
+      "tim": "Honeywell PTM7950 Phase-Change Material",
+      "fan_header": "5-pin CPU fan header P25 with 6-pin connector overhang",
+      "idle_core_temp_range_c": [30, 38],
+      "live_package_temp_c": 37.0,
+      "toolchain_floor": {
+        "host_cxxflags": "-march=ivybridge -mtune=ivybridge -mavx -msse4.2 -mf16c -mno-avx2 -mno-fma -O3",
+        "cmake_flags": "-DGGML_F16C=ON -DCMAKE_CUDA_ARCHITECTURES=61 -DCMAKE_CUDA_COMPILER=/mnt/nvme_storage/ai_projects/polystrata/.venv/bin/nvcc",
+        "cuda_compiler_guardrail": "CRITICAL: CUDA < 13.0 (specifically CUDA 12.8 V12.8.93 at /mnt/nvme_storage/ai_projects/polystrata/.venv/bin/nvcc) is REQUIRED when compiling new CUDA kernels for the Quadro P6000. CUDA 13.0+ dropped support for the Pascal series GP102 die and compute_61 / sm_61 instruction set (__dp4a).",
+        "avx_256bit_units_per_core": 1,
+        "optimum_moe_worker_threads": 12
+      }
+    },
+    "dual_gpu_subsystem": {
+      "total_gpus": 2,
+      "combined_vram_total_mib": 49152,
+      "combined_vram_usable_mib": 48031,
+      "bar1_aperture_mib_per_gpu": 256,
+      "bar1_physical_mapping": "64-bit Above-4G prefetchable MMIO (GPU0 Region1 @ 0x380020000000 [256M], GPU1 Region1 @ 0x380000000000 [256M]; stock J61 v03.96 BIOS + Pascal GP102 256MB BAR1 VBIOS)",
+      "bar1_multi_gpu_rule": "Because BAR1 is 256 MiB under current BIOS and Pascal GP102 VBIOS, standard Copy-Engine pinned DMA achieves full 11.85-13.17 GB/s per card (23.78 GB/s concurrent H2D) without touching BAR1, and multi-GPU LLM inference MUST use Pipeline/Layer Split (-sm layer in ik_llama.cpp, --layer-split auto in PolyStrata strata) rather than large >256MB BAR1 peer memory mappings.",
+      "combined_gddr5x_d2d_bandwidth_gbps": 687.85,
+      "concurrent_dual_h2d_dma_bandwidth_gbps": 23.78,
+      "gpudirect_bar1_p2p_bidirectional_gbps": 18.62,
+      "full_time_pcie3_service": "/home/tom/.config/systemd/user/z420-pcie3-lock.service",
+      "full_time_pcie3_binary": "/home/tom/.local/bin/z420_pcie3_lock"
+    },
+    "primary_compute_gpu": {
+      "device_index": 0,
+      "name": "NVIDIA Quadro P6000 #1 (Headless Dedicated Compute)",
+      "architecture": "Pascal GP102 (sm_61, 30 SMs, 384-bit GDDR5X)",
+      "vram_total_mib": 24576,
+      "vram_usable_inference_mib": 24417,
+      "ecc_memory": "GDDR5X",
+      "pci_bus_id": "0000:04:00.0",
+      "physical_slot": "Slot 5 (PCIe 3.0 x16)",
+      "pcie_link_load": "Full-time Gen3 x16 (8.0 GT/s, width x16, locked P0)",
+      "pinned_dma_h2d_gbps": 11.85,
+      "pinned_dma_d2h_gbps": 13.17,
+      "power_limit_750w_psu_watts": 175
+    },
+    "secondary_compute_gpu": {
+      "device_index": 1,
+      "name": "NVIDIA Quadro P6000 #2 (Display + Co-Compute / Layer Split / Sidecar)",
+      "architecture": "Pascal GP102 (sm_61, 30 SMs, 384-bit GDDR5X)",
+      "vram_total_mib": 24576,
+      "vram_usable_inference_mib": 23772,
+      "ecc_memory": "GDDR5X",
+      "pci_bus_id": "0000:05:00.0",
+      "physical_slot": "Slot 2 (PCIe 3.0 x16)",
+      "pcie_link_load": "Full-time Gen3 x16 (8.0 GT/s, width x16, locked P0)",
+      "pinned_dma_h2d_gbps": 12.13,
+      "pinned_dma_d2h_gbps": 13.17,
+      "power_limit_750w_psu_watts": 175,
+      "p2p_protocol": "GPUDirect BAR1 DMA enabled (GPU0<->GPU1 9.95 GB/s uni / 18.62 GB/s bidir, NO SLI bridge attached)",
+      "display_pinning_config": "/etc/X11/xorg.conf.d/10-z420-slot2-display.conf"
+    },
+    "storage_pipeline": {
+      "primary_nvme_mount": "/mnt/nvme_storage",
+      "device": "/dev/nvme0n1p2",
+      "physical_slot": "Slot 4 (PCIe 3.0 x8 physical, Gen3 x4 active link)",
+      "sequential_read_gbps": 3.5,
+      "composite_temp_c": 37.9,
+      "swapfile_path": "/mnt/nvme_storage/swapfile",
+      "swapfile_gib": 256
+    },
+    "kernel_and_boot_guardrails": {
+      "grub_config": "/etc/default/grub",
+      "required_cmdline_flags": "rdblacklist=nouveau nouveau.modeset=0 iommu=pt"
+    }
+  }
+}

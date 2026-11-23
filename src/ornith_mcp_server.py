@@ -25,7 +25,7 @@ MODEL_NAME = "ornith-1.5-35b-a3b-apex-i-quality"
 DEFAULT_SYSTEM = (
     "You are Ornith 1.5 35B-A3B (APEX-I-QUALITY), a 35B-parameter Mixture-of-Experts model "
     "(3B active parameters per token, 32K context window) running 100% locally via PolyStrata "
-    "on Tom's HP Z420 Workstation (Intel Xeon E5-2690 + 64 GB ECC DDR3 RAM + 4 GB GTX 1050 Ti)."
+    "on Tom's HP Z420 Workstation (Intel Xeon E5-2697 v2 12C/24T + 128 GB DDR3-1866 ECC RDIMM + Dual 24 GB NVIDIA Quadro P6000 = 48 GB GDDR5X VRAM + Corsair 750W PSU)."
 )
 
 
@@ -88,8 +88,8 @@ def _read_z420_sensors() -> dict:
 
 def _build_dynamic_system_prompt() -> str:
     sensors = _read_z420_sensors()
-    gpu_info = "GTX 1050 Ti (4 GB)"
-    ram_info = "64 GB ECC DDR3"
+    gpu_info = "Dual Quadro P6000 (2x 24 GB = 48 GB GDDR5X)"
+    ram_info = "128 GB DDR3-1866 ECC RDIMM"
     speed_info = "ready"
     try:
         st = _http_json("GET", "/v1/status", timeout=2.0)
@@ -98,10 +98,10 @@ def _build_dynamic_system_prompt() -> str:
         lt = st.get("last_timings") or {}
         if gpu.get("used_mib") is not None:
             used = int(gpu["used_mib"])
-            tot = int(gpu.get("total_mib", 4096))
+            tot = int(gpu.get("total_mib", 49152))
             gpu_info = f"VRAM = {used}/{tot} MiB ({tot - used} MiB free), GPU = {gpu.get('temp_c', '?')}°C, Util = {gpu.get('util_pct', 0)}%"
         if ram.get("used_gib") is not None:
-            ram_info = f"{ram['used_gib']}/{ram.get('total_gib', 60.7)} GiB ECC DDR3"
+            ram_info = f"{ram['used_gib']}/{ram.get('total_gib', 121.4)} GiB DDR3-1866 ECC"
         if lt.get("predicted_per_second"):
             speed_info = f"{lt['predicted_per_second']} tok/s decode"
     except Exception:
@@ -112,7 +112,7 @@ def _build_dynamic_system_prompt() -> str:
     smi_out = sensors.get("nvidia_smi") or ""
     return (
         "You are Ornith 1.5 (35B-A3B MoE, APEX-I-QUALITY, 32K context), running locally on Tom's HP Z420 Workstation "
-        "(Intel Xeon E5-2690 8C/16T + 64 GB ECC DDR3 RAM + NVIDIA GTX 1050 Ti 4 GB VRAM, Ubuntu Linux) via PolyStrata.\n"
+        "(Intel Xeon E5-2697 v2 12C/24T + 128 GB DDR3-1866 ECC RDIMM + Dual NVIDIA Quadro P6000 48 GB GDDR5X VRAM + Corsair 750W PSU, Ubuntu Linux) via PolyStrata.\n"
         f"[LIVE Z420 SENSORS: CPU = {cpu_temp} | Load = {sensors.get('load_1m')} | NVMe = {nvme_temp} | {gpu_info} | RAM = {ram_info} | Speed = {speed_info} "
         f"| lm-sensors: {lm_out} | nvidia-smi: {smi_out}]"
     )
@@ -170,7 +170,7 @@ OPENAI_TOOLS = [
         "type": "function",
         "function": {
             "name": "lm_sensors",
-            "description": "Run the Ubuntu `sensors` (lm-sensors) CLI utility and return live CPU package, per-core Xeon E5-2690, and NVMe temperatures.",
+            "description": "Run the Ubuntu `sensors` (lm-sensors) CLI utility and return live CPU package, per-core Xeon E5-2697 v2, and NVMe temperatures.",
             "parameters": {"type": "object", "properties": {}},
         },
     },
@@ -178,7 +178,7 @@ OPENAI_TOOLS = [
         "type": "function",
         "function": {
             "name": "nvidia_smi",
-            "description": "Run `nvidia-smi` and return live NVIDIA GTX 1050 Ti GPU temperature, VRAM usage, utilization, and active processes.",
+            "description": "Run `nvidia-smi` and return live Dual NVIDIA Quadro P6000 (2x 24GB = 48GB GDDR5X) GPU temperatures, power draw, VRAM usage, utilization, and active processes.",
             "parameters": {"type": "object", "properties": {}},
         },
     },
@@ -238,13 +238,39 @@ def _chat_completion(
     prompt_toks = usage.get("prompt_tokens", 0)
     tok_s = comp_toks / max(0.1, elapsed)
 
+    # Fetch exact separate Prefill & Decode timings from strata-poly /v1/status
+    prefill_tps = 0.0
+    decode_tps = tok_s
+    draft_acc = 0
+    draft_tot = 0
+    vram_mib = 0.0
+    vram_tot_mib = 24576.0
+    gpu_name = "Quadro P6000"
+    try:
+        st = _http_json("GET", "/v1/status", timeout=5.0)
+        lt = st.get("last_timings") or {}
+        if lt.get("predicted_per_second"):
+            decode_tps = float(lt["predicted_per_second"])
+        if lt.get("prompt_per_second"):
+            prefill_tps = float(lt["prompt_per_second"])
+        draft_acc = int(lt.get("draft_n_accepted", 0))
+        draft_tot = int(lt.get("draft_n", 0))
+        gpu_info = (st.get("machine") or {}).get("gpu") or {}
+        vram_mib = float(gpu_info.get("used_mib", 0.0))
+        vram_tot_mib = float(gpu_info.get("total_mib", 24576.0))
+        gpu_name = gpu_info.get("name") or "Quadro P6000"
+    except Exception:
+        pass
+
     out_parts = []
     if include_thinking_in_output and reasoning:
         out_parts.append(f"<details><summary>Ornith 1.5 Thinking ({thinking_budget} token budget)</summary>\n\n{reasoning}\n\n</details>\n")
     out_parts.append(content)
+    draft_str = f"{draft_acc}/{draft_tot} ({100.0 * draft_acc / draft_tot:.1f}%)" if draft_tot > 0 else "0/0"
     out_parts.append(
-        f"\n\n---\n*Ornith 1.5 35B-A3B (Z420 Local): {comp_toks} tokens generated in {elapsed:.1f}s "
-        f"(~{tok_s:.1f} tok/s, prompt: {prompt_toks} tokens)*"
+        f"\n\n---\n*Ornith 1.5 35B-A3B (Z420 Local): Decode **{decode_tps:.2f} tok/s** | "
+        f"Prefill **{prefill_tps:.1f} tok/s** ({prompt_toks} prompt → {comp_toks} output tokens in {elapsed:.1f}s) | "
+        f"Draft: {draft_str} | {gpu_name} VRAM: {vram_mib:.0f}/{vram_tot_mib:.0f} MiB*"
     )
     return "\n".join(out_parts)
 

@@ -1,0 +1,15 @@
+# Multi-GB backups, model weights, compiled binaries, and massive logs
+nvme_polystrata_backup/
+bench/polystrata_64gb_out_of_core_models.log
+bench/*.log
+bench/results/**/session_transcript_full_*.jsonl
+.agents/
+.claude/
+*.log
+*.gguf
+*.bin
+bin/
+tools/requant_ornith_p6000_q4k_q6k_q8
+__pycache__/
+*.pyc
+.venv*/

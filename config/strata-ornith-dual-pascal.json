@@ -1,0 +1,84 @@
+{
+  "exe": "/mnt/nvme_storage/ai_projects/polystrata/engine-poly/strata-poly",
+  "args": [
+    "--model",
+    "/mnt/nvme_storage/ai_projects/strata_models/ornith-APEX-I-QUALITY/Ornith-1.5-35B-A3B-Q6_K-MTP-P6000-Optimum.gguf",
+    "--max-context",
+    "32768",
+    "--expert-profile",
+    "/mnt/nvme_storage/ai_projects/PolyStrata-data/packs/ornith-p6000-q6k-optimum/expert-profile.txt",
+    "--pascal-q4-pack",
+    "/mnt/nvme_storage/ai_projects/PolyStrata-data/packs/ornith-p6000-q6k-optimum/ornith_hot_experts_pascal_q4_dp4a.bin",
+    "--window",
+    "4",
+    "--lookup",
+    "3",
+    "--threads",
+    "12",
+    "--prompt-batch",
+    "512",
+    "--stage-mib",
+    "64",
+    "--vram-reserve-mib",
+    "500",
+    "--gpu-split-layer",
+    "20",
+    "--conversation-cache-mib",
+    "32768",
+    "--tail-skip",
+    "0"
+  ],
+  "cwd": "/mnt/nvme_storage/ai_projects/polystrata",
+  "tokenizer": "/mnt/nvme_storage/ai_projects/PolyStrata-data/packs/ornith-p6000-q6k-optimum/tokenizer",
+  "model_name": "ornith-1.5-35b-a3b-dual-pascal",
+  "display_name": "Ornith 1.5 35B-A3B Dual-Pascal (Slot 2 P6000 + Slot 5 Headless P6000 + 128GB DDR3-1866 RDIMM)",
+  "log": "/mnt/nvme_storage/ai_projects/polystrata/strata-ornith-dual-pascal.log",
+  "lib_dirs": [
+    "/mnt/nvme_storage/ai_projects/polystrata/.venv/bin",
+    "/mnt/nvme_storage/ai_projects/polystrata/.venv/lib64"
+  ],
+  "port": 8080,
+  "gpu": 0,
+  "gpus_asked": true,
+  "reasoning_budget_tokens": 2048,
+  "reasoning_loop_recovery": "recover",
+  "reasoning_close_retry": true,
+  "sampling": {
+    "temperature": 0.6,
+    "top_p": 0.95,
+    "top_k": 20,
+    "presence_penalty": 0.5
+  },
+  "dual_pascal_topology": {
+    "host_memory": {
+      "total_gb": 128,
+      "dimm_config": "8x 16GB Samsung M393B2G70DB0-CMA DDR3-1866 PC3-14900R 2Rx4 ECC RDIMM",
+      "channels": 4,
+      "bandwidth_gbps": 59.7
+    },
+    "cpu": {
+      "model": "Intel Xeon E5-2697 v2 (12C/24T Ivy Bridge-EP, 30 MiB L3)",
+      "cxxflags": "-march=ivybridge -mavx -msse4.2 -mf16c -mno-avx2 -mno-fma -O3",
+      "cmake_flags": "-DGGML_F16C=ON",
+      "pinned_physical_avx_threads": 12
+    },
+    "gpu_0_slot2": {
+      "name": "NVIDIA Quadro P6000 24GB GDDR5X (GP102, sm_61)",
+      "pci_bus_id": "0000:05:00.0",
+      "slot": "Slot 2 (PCIe 3.0 x16)",
+      "role": "Display (/etc/X11/xorg.conf.d/10-z420-slot2-display.conf) + Layers 0..19",
+      "vram_reserve_mib": 500,
+      "usable_vram_mib": 23950,
+      "power_limit_watts": 150
+    },
+    "gpu_1_slot5": {
+      "name": "NVIDIA Quadro P6000 24GB GDDR5X (GP102, sm_61)",
+      "slot": "Slot 5 (PCIe 3.0 x16)",
+      "role": "Headless Compute + Layers 20..39 + blk.40 NextN MTP",
+      "vram_reserve_mib": 80,
+      "usable_vram_mib": 24480,
+      "power_limit_watts": 150,
+      "p2p_interconnect": "GPUDirect PCIe 3.0 x16 BAR1 DMA (No SLI bridge)"
+    }
+  }
+}

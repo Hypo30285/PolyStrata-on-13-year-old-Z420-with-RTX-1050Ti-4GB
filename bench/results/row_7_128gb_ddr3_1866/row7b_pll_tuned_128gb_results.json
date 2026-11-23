@@ -1,0 +1,109 @@
+{
+  "tests": {
+    "Q36_35B_Q6K_XL_PLL_TUNED_500MIB_RESERVE": {
+      "runs": 3,
+      "vram_experts": "7528/10496",
+      "vram_hit_pct_med": 65.0,
+      "cpu_ms_per_tok_med": 1.9,
+      "router_wait_ms_per_tok_med": 1.7,
+      "prefill_tps_med": 591.2,
+      "prefill_tps_peak": 592.1,
+      "decode_tps_med": 52.76,
+      "decode_tps_peak": 53.2,
+      "all_prefill_tps": [
+        592.1,
+        581.3,
+        591.2
+      ],
+      "all_decode_tps": [
+        52.76,
+        53.2,
+        51.47
+      ]
+    },
+    "Q36_35B_Q6K_XL_PLL_TUNED_8GB_VRAM": {
+      "runs": 3,
+      "vram_experts": "1692/10496",
+      "vram_hit_pct_med": 56.2,
+      "cpu_ms_per_tok_med": 2.6,
+      "router_wait_ms_per_tok_med": 1.4,
+      "prefill_tps_med": 274.6,
+      "prefill_tps_peak": 274.8,
+      "decode_tps_med": 48.66,
+      "decode_tps_peak": 49.01,
+      "all_prefill_tps": [
+        274.8,
+        273.1,
+        274.6
+      ],
+      "all_decode_tps": [
+        47.97,
+        49.01,
+        48.66
+      ]
+    },
+    "Q80B_UNPROFILED_PLL_TUNED_WINDOW4_LOOKUP3": {
+      "runs": 3,
+      "vram_experts": "11630/24576",
+      "vram_hit_pct_med": 84.4,
+      "cpu_ms_per_tok_med": 10.8,
+      "router_wait_ms_per_tok_med": 4.1,
+      "prefill_tps_med": 142.4,
+      "prefill_tps_peak": 142.6,
+      "decode_tps_med": 12.94,
+      "decode_tps_peak": 13.56,
+      "all_prefill_tps": [
+        142.4,
+        141.2,
+        142.6
+      ],
+      "all_decode_tps": [
+        12.94,
+        12.89,
+        13.56
+      ]
+    },
+    "Q80B_PROFILED_PLL_TUNED_NO_DRAFT_WINDOW4_LOOKUP3": {
+      "runs": 3,
+      "vram_experts": "11661/24576",
+      "vram_hit_pct_med": 100.0,
+      "cpu_ms_per_tok_med": 0.0,
+      "router_wait_ms_per_tok_med": 7.8,
+      "prefill_tps_med": 361.8,
+      "prefill_tps_peak": 365.1,
+      "decode_tps_med": 23.52,
+      "decode_tps_peak": 23.55,
+      "all_prefill_tps": [
+        361.8,
+        365.1,
+        357.9
+      ],
+      "all_decode_tps": [
+        23.12,
+        23.55,
+        23.52
+      ]
+    },
+    "Q80B_PROFILED_PLL_TUNED_WITH_BLK48_MTP_SIDECAR": {
+      "runs": 3,
+      "vram_experts": "11618/25088",
+      "vram_hit_pct_med": 100.0,
+      "cpu_ms_per_tok_med": 0.0,
+      "router_wait_ms_per_tok_med": 8.3,
+      "prefill_tps_med": 359.4,
+      "prefill_tps_peak": 361.0,
+      "decode_tps_med": 21.31,
+      "decode_tps_peak": 21.83,
+      "all_prefill_tps": [
+        361.0,
+        359.3,
+        359.4
+      ],
+      "all_decode_tps": [
+        21.83,
+        21.24,
+        21.31
+      ]
+    }
+  }
+}

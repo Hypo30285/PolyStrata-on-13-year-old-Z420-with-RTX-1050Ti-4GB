@@ -1,0 +1,25 @@
+candidates->size: 20
+max  = nan
+sump = nan
+r    = 866668258
+probabilities:
+0  18  nan  nan
+1  10  nan  nan
+2  4  nan  nan
+3  16  nan  nan
+4  12  nan  nan
+5  8  nan  nan
+6  19  nan  nan
+7  1  nan  nan
+8  11  nan  nan
+9  5  nan  nan
+10  15  nan  nan
+11  13  nan  nan
+12  7  nan  nan
+13  17  nan  nan
+14  3  nan  nan
+15  9  nan  nan
+16  0  nan  nan
+17  2  nan  nan
+18  6  nan  nan
+19  14  nan  nan

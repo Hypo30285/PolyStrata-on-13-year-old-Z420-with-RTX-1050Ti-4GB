@@ -1,10 +1,10 @@
-// Backend for the Ornith 1.5 Studio UI Extension (HP Z420 PolyStrata Bridge).
+// Backend for the Ornith 1.5 Studio UI Extension (HP Z420 Local LLM Bridge).
 //
 // Antigravity starts this file with Node.js (see sidecar.json) and sets
 // ANTIGRAVITY_SIDECAR_WEB_PORT; SidecarApp listens on it automatically.
 
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { loadavg } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -59,7 +59,7 @@ const MODE_PRESETS = {
 };
 
 const STATIC_SYSTEM_PROMPT =
-  "You are Ornith 1.5 (35B-A3B MoE, APEX-I-QUALITY, 32K context), running locally on Tom's HP Z420 Workstation (Intel Xeon E5-2690 8C/16T + 64 GB ECC DDR3 RAM + NVIDIA GTX 1050 Ti 4 GB VRAM, Ubuntu Linux) via PolyStrata.\n" +
+  "You are Ornith 1.5 (35B-A3B MoE, APEX-I-QUALITY, 32K context), running locally on Tom's HP Z420 Workstation (Intel Xeon E5-2697 v2 12C/24T + 128 GB Samsung DDR3-1866 ECC RDIMM + NVIDIA Quadro P6000 24 GB GDDR5X VRAM, Ubuntu Linux) via PolyStrata.\n" +
   "Be concise and direct. When live `lm-sensors` and `nvidia-smi` telemetry is attached, report the readings in a brief bulleted list without emitting <tool_call> tags.";
 
 process.on('SIGTERM', () => process.exit(0));
@@ -154,16 +154,16 @@ function buildCompactTelemetrySuffix(st) {
   const ram = (st && st.machine && st.machine.ram) || {};
   const lt = (st && st.last_timings) || {};
 
-  const vramUsed = gpu.used_mib !== undefined ? Math.round(gpu.used_mib) : 3302;
-  const vramTotal = Math.round(gpu.total_mib || 4096);
+  const vramUsed = gpu.used_mib !== undefined ? Math.round(gpu.used_mib) : 600;
+  const vramTotal = Math.round(gpu.total_mib || 24576);
   const vramFree = vramTotal - vramUsed;
-  const gpuTemp = gpu.temp_c ?? 24;
-  const gpuUtil = gpu.util_pct ?? 2;
-  const ramStr = ram.used_gib !== undefined ? `${ram.used_gib}/${ram.total_gib} GiB` : '8.9/60.7 GiB';
+  const gpuTemp = gpu.temp_c ?? 50;
+  const gpuUtil = gpu.util_pct ?? 1;
+  const ramStr = ram.used_gib !== undefined ? `${ram.used_gib}/${ram.total_gib} GiB` : '6.2/121.0 GiB';
   const speedStr = lt.predicted_per_second ? `${Number(lt.predicted_per_second).toFixed(1)} tok/s` : 'ready';
 
   return (
-    `\n[LIVE Z420 SENSORS: CPU Pkg ${sensors.cpu_pkg_c ?? 47}°C, NVMe ${sensors.nvme_c ?? 26}°C, GTX 1050 Ti ${gpuTemp}°C, VRAM ${vramUsed}/${vramTotal} MiB (${vramFree} MiB free), Util ${gpuUtil}%, RAM ${ramStr}, Speed ${speedStr}` +
+    `\n[LIVE Z420 SENSORS: CPU Pkg ${sensors.cpu_pkg_c ?? 38}°C, NVMe ${sensors.nvme_c ?? 33}°C, Quadro P6000 ${gpuTemp}°C, VRAM ${vramUsed}/${vramTotal} MiB (${vramFree} MiB free), Util ${gpuUtil}%, RAM ${ramStr} DDR3-1866, Speed ${speedStr}` +
     (sensors.lm_sensors_raw ? ` | lm-sensors: ${sensors.lm_sensors_raw}` : '') +
     (sensors.nvidia_smi_raw ? ` | nvidia-smi: ${sensors.nvidia_smi_raw}` : '') +
     `]`
@@ -264,10 +264,10 @@ app.api('/api/status', async () => {
       n_ctx: 32768,
       sensors: readZ420Sensors(false),
       modes: MODE_PRESETS,
-      backend_version: '2.1-fast',
+      backend_version: '2.3-standalone-ornith',
     };
   }
-  return { ...st, modes: MODE_PRESETS, backend_version: '2.1-fast' };
+  return { ...st, modes: MODE_PRESETS, backend_version: '2.3-standalone-ornith' };
 }, 'GET');
 
 app.api('/api/history', () => loadHistory(), 'GET');
@@ -323,8 +323,6 @@ app.api('/api/chat', async (data) => {
     lastUserMsg
   );
 
-  // For hardware/sensor queries, send only the single turn with compact telemetry so old chat history never slows prefill.
-  // For coding/chat queries, keep all prior messages 100% static so PolyStrata's KV prefix cache hits 100% of prior turns.
   const apiMessages = isHwQuery
     ? [
         { role: 'system', content: STATIC_SYSTEM_PROMPT },

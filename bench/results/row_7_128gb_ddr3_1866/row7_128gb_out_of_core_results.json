@@ -1,0 +1,202 @@
+{
+  "memory_bandwidth_stream_avx": {},
+  "tests": {
+    "Q36_35B_Q6K_XL_STANDARD_500MIB_RESERVE": {
+      "runs": 3,
+      "vram_experts": "7528/10496",
+      "vram_hit_pct_med": 80.7,
+      "cpu_ms_per_tok_med": 1.3,
+      "router_wait_ms_per_tok_med": 3.1,
+      "prefill_tps_med": 583.2,
+      "prefill_tps_peak": 594.3,
+      "decode_tps_med": 43.94,
+      "decode_tps_peak": 44.16,
+      "raw_runs": [
+        {
+          "pp": 158.0,
+          "tg": 43.75,
+          "hit_pct": 80.8,
+          "cpu_ms": 1.4,
+          "wait_ms": 2.6
+        },
+        {
+          "pp": 594.3,
+          "tg": 44.16,
+          "hit_pct": 80.7,
+          "cpu_ms": 1.3,
+          "wait_ms": 3.1
+        },
+        {
+          "pp": 583.2,
+          "tg": 43.94,
+          "hit_pct": 80.7,
+          "cpu_ms": 1.3,
+          "wait_ms": 3.1
+        }
+      ]
+    },
+    "Q36_35B_Q6K_XL_HEAVY_SPILL_8GB_VRAM": {
+      "runs": 3,
+      "vram_experts": "1703/10496",
+      "vram_hit_pct_med": 59.4,
+      "cpu_ms_per_tok_med": 2.5,
+      "router_wait_ms_per_tok_med": 1.7,
+      "prefill_tps_med": 273.0,
+      "prefill_tps_peak": 273.7,
+      "decode_tps_med": 47.15,
+      "decode_tps_peak": 47.2,
+      "raw_runs": [
+        {
+          "pp": 272.8,
+          "tg": 46.57,
+          "hit_pct": 59.4,
+          "cpu_ms": 2.5,
+          "wait_ms": 1.7
+        },
+        {
+          "pp": 273.0,
+          "tg": 47.2,
+          "hit_pct": 59.5,
+          "cpu_ms": 2.4,
+          "wait_ms": 1.7
+        },
+        {
+          "pp": 273.7,
+          "tg": 47.15,
+          "hit_pct": 59.4,
+          "cpu_ms": 2.5,
+          "wait_ms": 1.7
+        }
+      ]
+    },
+    "Q80B_UNPROFILED_PURE_DDR3_BW_LOOKUP0": {
+      "runs": 3,
+      "vram_experts": "11645/24576",
+      "vram_hit_pct_med": 88.2,
+      "cpu_ms_per_tok_med": 9.8,
+      "router_wait_ms_per_tok_med": 6.7,
+      "prefill_tps_med": 141.4,
+      "prefill_tps_peak": 146.1,
+      "decode_tps_med": 11.23,
+      "decode_tps_peak": 12.17,
+      "raw_runs": [
+        {
+          "pp": 62.3,
+          "tg": 10.04,
+          "hit_pct": 88.2,
+          "cpu_ms": 12.2,
+          "wait_ms": 6.7
+        },
+        {
+          "pp": 146.1,
+          "tg": 11.23,
+          "hit_pct": 88.2,
+          "cpu_ms": 9.8,
+          "wait_ms": 6.8
+        },
+        {
+          "pp": 141.4,
+          "tg": 12.17,
+          "hit_pct": 88.2,
+          "cpu_ms": 8.8,
+          "wait_ms": 6.5
+        }
+      ]
+    },
+    "Q80B_PROFILED_NO_DRAFT_WINDOW4_LOOKUP3": {
+      "runs": 3,
+      "vram_experts": "11660/24576",
+      "vram_hit_pct_med": 100.0,
+      "cpu_ms_per_tok_med": 0.0,
+      "router_wait_ms_per_tok_med": 7.7,
+      "prefill_tps_med": 362.1,
+      "prefill_tps_peak": 364.5,
+      "decode_tps_med": 23.83,
+      "decode_tps_peak": 24.12,
+      "raw_runs": [
+        {
+          "pp": 364.5,
+          "tg": 23.83,
+          "hit_pct": 100.0,
+          "cpu_ms": 0.0,
+          "wait_ms": 7.7
+        },
+        {
+          "pp": 362.1,
+          "tg": 24.12,
+          "hit_pct": 100.0,
+          "cpu_ms": 0.0,
+          "wait_ms": 7.6
+        },
+        {
+          "pp": 361.2,
+          "tg": 23.15,
+          "hit_pct": 100.0,
+          "cpu_ms": 0.0,
+          "wait_ms": 8.0
+        }
+      ]
+    },
+    "Q80B_PROFILED_WITH_BLK48_MTP_SIDECAR": {
+      "runs": 3,
+      "vram_experts": "11635/25088",
+      "vram_hit_pct_med": 100.0,
+      "cpu_ms_per_tok_med": 0.1,
+      "router_wait_ms_per_tok_med": 8.1,
+      "prefill_tps_med": 361.0,
+      "prefill_tps_peak": 364.4,
+      "decode_tps_med": 21.82,
+      "decode_tps_peak": 22.01,
+      "raw_runs": [
+        {
+          "pp": 357.9,
+          "tg": 21.58,
+          "hit_pct": 99.8,
+          "cpu_ms": 0.3,
+          "wait_ms": 8.1
+        },
+        {
+          "pp": 364.4,
+          "tg": 21.82,
+          "hit_pct": 100.0,
+          "cpu_ms": 0.1,
+          "wait_ms": 8.1
+        },
+        {
+          "pp": 361.0,
+          "tg": 22.01,
+          "hit_pct": 100.0,
+          "cpu_ms": 0.0,
+          "wait_ms": 8.3
+        }
+      ]
+    },
+    "MULTI_MODEL_76_6GIB_CO_RESIDENCY_HOT_SWITCH_BACK_TO_Q36": {
+      "runs": 1,
+      "vram_experts": "7538/10496",
+      "vram_hit_pct_med": 80.7,
+      "cpu_ms_per_tok_med": 1.3,
+      "router_wait_ms_per_tok_med": 3.1,
+      "prefill_tps_med": 592.5,
+      "prefill_tps_peak": 592.5,
+      "decode_tps_med": 44.09,
+      "decode_tps_peak": 44.09,
+      "raw_runs": [
+        {
+          "pp": 592.5,
+          "tg": 44.09,
+          "hit_pct": 80.7,
+          "cpu_ms": 1.3,
+          "wait_ms": 3.1
+        }
+      ]
+    },
+    "IK_LLAMA_CPP_OUT_OF_CORE_Q36_35B_OT_CPU": {
+      "engine": "ik_llama.cpp",
+      "prefill_tps_mean": 90.2,
+      "prefill_tps_std": 0.4,
+      "decode_tps_mean": 36.02,
+      "decode_tps_std": 0.16
+    }
+  }
+}

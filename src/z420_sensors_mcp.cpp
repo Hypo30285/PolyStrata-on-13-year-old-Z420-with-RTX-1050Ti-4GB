@@ -106,11 +106,22 @@ static std::string run_lm_sensors_compact() {
     return out;
 }
 
-// Query GPU metrics and compute apps, stripping full Electron/Chromium --type=gpu-process flags
+// Query GPU metrics and compute apps for Dual Quadro P6000, stripping full Electron/Chromium --type=gpu-process flags
 static std::string run_nvidia_smi_compact() {
-    std::string gpu_line = run_cmd(
-        "nvidia-smi --query-gpu=name,temperature.gpu,utilization.gpu,memory.used,memory.total,pstate,fan.speed --format=csv,noheader 2>/dev/null"
+    std::string gpu_raw = run_cmd(
+        "nvidia-smi --query-gpu=index,pci.bus_id,name,temperature.gpu,power.draw,utilization.gpu,memory.used,memory.total,pstate,fan.speed --format=csv,noheader 2>/dev/null"
     );
+    std::string gpu_line;
+    if (!gpu_raw.empty()) {
+        std::istringstream gss(gpu_raw);
+        std::string gline;
+        while (std::getline(gss, gline)) {
+            gline = trim(gline);
+            if (gline.empty()) continue;
+            if (!gpu_line.empty()) gpu_line += " || ";
+            gpu_line += "GPU" + gline;
+        }
+    }
     std::string procs = run_cmd(
         "nvidia-smi --query-compute-apps=pid,process_name,used_gpu_memory --format=csv,noheader 2>/dev/null"
     );
@@ -145,7 +156,7 @@ static std::string run_nvidia_smi_compact() {
     if (!proc_summary.empty()) {
         combined += " | Procs: " + proc_summary;
     }
-    if (combined.size() > 240) combined.resize(240);
+    if (combined.size() > 480) combined.resize(480);
     return combined;
 }
 
@@ -290,8 +301,8 @@ int main(int argc, char** argv) {
         } else if (method == "tools/list") {
             std::cout << "{\"jsonrpc\":\"2.0\",\"id\":" << id_raw
                       << ",\"result\":{\"tools\":["
-                      << "{\"name\":\"lm_sensors\",\"description\":\"Run Ubuntu sensors (lm-sensors) and return compact CPU package, core, and NVMe temperatures.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{}}},"
-                      << "{\"name\":\"nvidia_smi\",\"description\":\"Run nvidia-smi and return compact GTX 1050 Ti GPU temperature, VRAM usage, utilization, and active processes.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{}}}"
+                      << "{\"name\":\"lm_sensors\",\"description\":\"Run Ubuntu sensors (lm-sensors) and return compact Xeon E5-2697 v2 CPU package, core, and NVMe temperatures.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{}}},"
+                      << "{\"name\":\"nvidia_smi\",\"description\":\"Run nvidia-smi and return compact Dual NVIDIA Quadro P6000 (2x 24GB = 48GB GDDR5X) temperatures, power draw, VRAM usage, utilization, and active processes.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{}}}"
                       << "]}}\n"
                       << std::flush;
         } else if (method == "tools/call") {

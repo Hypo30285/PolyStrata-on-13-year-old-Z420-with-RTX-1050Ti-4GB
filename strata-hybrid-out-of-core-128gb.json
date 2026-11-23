@@ -1,0 +1,76 @@
+{
+ "exe": "/mnt/nvme_storage/ai_projects/polystrata/engine-poly/strata-poly",
+ "args": [
+  "--model",
+  "/mnt/nvme_storage/ai_projects/strata_models/ornith-APEX-I-QUALITY/Ornith-1.5-35B-A3B-APEX-MTP-I-Quality.gguf",
+  "--max-context",
+  "32768",
+  "--expert-profile",
+  "/mnt/nvme_storage/ai_projects/PolyStrata-data/packs/ornith-apex-i-quality/expert-profile.txt",
+  "--pascal-q4-pack",
+  "/mnt/nvme_storage/ai_projects/PolyStrata-data/packs/ornith-apex-i-quality/ornith_hot_experts_pascal_q4_dp4a.bin",
+  "--window",
+  "8",
+  "--lookup",
+  "3",
+  "--expert-swaps",
+  "64",
+  "--prompt-batch",
+  "256",
+  "--stage-mib",
+  "256",
+  "--stage-ahead",
+  "128",
+  "--vram-reserve-mib",
+  "512",
+  "--conversation-cache-mib",
+  "32768",
+  "--tail-skip",
+  "6"
+ ],
+ "cwd": "/mnt/nvme_storage/ai_projects/polystrata",
+ "tokenizer": "/mnt/nvme_storage/ai_projects/PolyStrata-data/packs/ornith-apex-i-quality/tokenizer",
+ "model_name": "ornith-1.5-35b-a3b-hybrid-128gb",
+ "display_name": "Ornith 1.5 35B-A3B sFNX Hybrid Out-of-Core (128GB ECC RDIMM + 24GB P6000)",
+ "log": "/mnt/nvme_storage/ai_projects/polystrata/strata-ornith-apex-i-quality.log",
+ "lib_dirs": [
+  "/mnt/nvme_storage/ai_projects/polystrata/.venv/bin",
+  "/mnt/nvme_storage/ai_projects/polystrata/.venv/lib64"
+ ],
+ "port": 8080,
+ "gpu": 0,
+ "gpus_asked": true,
+ "reasoning_budget_tokens": 2048,
+ "reasoning_loop_recovery": "recover",
+ "reasoning_close_retry": true,
+ "sampling": {
+  "temperature": 0.6,
+  "top_p": 0.95,
+  "top_k": 20,
+  "presence_penalty": 0.5
+ },
+ "sfnx_hybrid_out_of_core": {
+  "profile": "polystrata-sfnx-hybrid-out-of-core-128gb",
+  "host_ram_total_gb": 128,
+  "host_pinned_expert_pool_gb": 96,
+  "gpu_0": {
+   "name": "NVIDIA Quadro P6000 (GP102, 24GB GDDR5X, Slot 2 PCIe 3.0 x16)",
+   "power_limit_watts": 185,
+   "vram_expert_cache_mib": 14336,
+   "vram_dma_ring_slots": 32,
+   "vram_dma_slot_bytes": 2359296
+  },
+  "pcie_dma_pipeline": {
+   "async_h2d_streams": 2,
+   "prefetch_lookahead_layers": 1,
+   "tail_skip_rank": 6,
+   "speculative_draft_window": 4
+  },
+  "cpu_cold_expert_fallback": {
+   "processor": "Intel Xeon E5-2697 v2 (12C/24T Ivy Bridge-EP)",
+   "isa_flags": "-O3 -march=ivybridge -mavx -mf16c -msse4.2 -mno-avx2 -mno-fma",
+   "worker_threads": 24,
+   "max_cold_experts_on_cpu_per_layer": 2
+  }
+ }
+}
