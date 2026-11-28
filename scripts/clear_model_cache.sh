@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Clear Linux page cache for GGUF & safetensors model files on HP Z420 (60 GiB DDR3 RAM)
+# Clear Linux page cache for GGUF & safetensors model files on HP Z420 (128 GiB DDR3 RAM)
 # Usage:
 #   ./scripts/clear_model_cache.sh                                      # Evict ALL model files from RAM page cache
 #   ./scripts/clear_model_cache.sh --keep <main.gguf> [--keep <mtp.gguf>] # Evict all model files EXCEPT specified paths
@@ -24,7 +24,6 @@ import os, sys
 
 keeps = set(sys.argv[1:])
 roots = [
-    "/mnt/nvme_storage/ai_projects/strata_models",
     "/mnt/nvme_storage/models",
     "/mnt/storage_8tb_linux/models",
 ]
@@ -62,5 +61,4 @@ fi
 
 echo "=== [After Clear] HP Z420 Memory & Active GGUF Residency ==="
 free -h
-fincore /mnt/nvme_storage/ai_projects/strata_models/64gb_out_of_core/*.gguf \
-        /mnt/nvme_storage/ai_projects/strata_models/ornith-APEX-I-QUALITY/*.gguf 2>/dev/null || true
+fincore /mnt/nvme_storage/models/gguf/*.gguf /mnt/nvme_storage/models/gguf/*/*.gguf 2>/dev/null || true
